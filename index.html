@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>RPGクエスト（たくみ）</title>
+  <style>
+    :root{
+      --bg:#0b0f14;
+      --card: rgba(10,12,16,.72);
+      --card2: rgba(10,12,16,.88);
+      --line: rgba(255,255,255,.10);
+      --txt:#e8eef7;
+      --muted: rgba(232,238,247,.70);
+      --good:#46d17a;
+      --bad:#ff4d4d;
+      --warn:#ffb020;
+      --accent:#7bdcff;
+      --shadow: 0 12px 40px rgba(0,0,0,.45);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      color:var(--txt);
+      background: var(--bg);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      overflow-x:hidden;
+    }
+
+    /* background */
+    .bg{
+      position:fixed; inset:0;
+      background:
+        linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.85)),
+        url("./bg.png") center/cover no-repeat;
+      filter:saturate(1.05);
+      transform:scale(1.02);
+      z-index:-2;
+    }
+    .vignette{
+      position:fixed; inset:-20px;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,.0) 0%, rgba(0,0,0,.72) 70%, rgba(0,0,0,.86) 100%);
+      z-index:-1;
+      pointer-events:none;
+    }
+
+    .wrap{
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 18px 14px 80px;
+    }
+
+    .topbar{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px;
+      margin: 6px 0 14px;
+    }
+    .title{
+      display:flex; flex-direction:column; gap:4px;
+    }
+    .title h1{
+      margin:0; font-size:18px; letter-spacing:.04em;
+    }
+    .title .sub{
+      color:var(--muted); font-size:12px;
+    }
+
+    .btn{
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.06);
+      color:var(--txt);
+      padding:10px 12px;
+      border-radius: 12px;
+      cursor:pointer;
+      transition:.15s;
+      font-weight:700;
+    }
+    .btn:hover{ transform: translateY(-1px); background: rgba(255,255,255,.09); }
+    .btn.primary{ border-color: rgba(123,220,255,.35); background: rgba(123,220,255,.12); }
+    .btn.danger{ border-color: rgba(255,77,77,.35); background: rgba(255,77,77,.12); }
+    .btn.small{ padding:8px 10px; border-radius: 10px; font-size:12px; }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width:880px){
+      .grid{ grid-template-columns: 1.15fr .85fr; }
+    }
+
+    .card{
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card .hd{
+      padding:14px 14px 10px;
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px;
+      border-bottom:1px solid var(--line);
+      background: rgba(0,0,0,.12);
+    }
+    .card .hd h2{
+      margin:0; font-size:14px; letter-spacing:.04em;
+      color: rgba(232,238,247,.92);
+    }
+    .card .bd{
+      padding:14px;
+    }
+
+    .note{
+      color:var(--muted); font-size:12px; line-height:1.55;
+      margin-top:10px;
+    }
+
+    /* hero */
+    .heroRow{
+      display:flex; gap:12px; align-items:center;
+    }
+    .avatar{
+      width:98px; height:98px;
+      border-radius: 16px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      display:flex; align-items:center; justify-content:center;
+      overflow:hidden;
+      flex:0 0 auto;
+    }
+    .avatar img{ width:100%; height:100%; object-fit:contain; }
+
+    .stats{
+      flex:1;
+      display:flex; flex-direction:column; gap:6px;
+    }
+    .heroName{
+      font-size:18px; font-weight:900; letter-spacing:.04em;
+    }
+    .kvs{
+      display:flex; gap:14px; flex-wrap:wrap;
+      color:var(--muted); font-size:13px;
+    }
+    .kvs b{ color:var(--txt); }
+
+    .bar{
+      height:12px; border-radius:999px;
+      background: rgba(255,255,255,.10);
+      border:1px solid rgba(255,255,255,.10);
+      overflow:hidden;
+    }
+    .bar > i{
+      display:block; height:100%;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(123,220,255,.95), rgba(70,209,122,.95));
+    }
+
+    /* identity panel */
+    .pill{
+      border:1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(0,0,0,.20);
+      padding:12px;
+    }
+    .pill .label{
+      font-size:12px; color:var(--muted);
+      margin-bottom:6px;
+    }
+    .pill .value{
+      font-weight:900;
+      font-size:15px;
+      letter-spacing:.02em;
+    }
+    .pill .value.bad{ color:#ff8080; }
+    .pill .value.good{ color:#a8ffd0; }
+
+    .two{
+      display:grid; grid-template-columns: 1fr; gap:10px;
+    }
+    @media(min-width:560px){
+      .two{ grid-template-columns: 1fr 1fr; }
+    }
+
+    /* quest */
+    .questBox{
+      display:flex; flex-direction:column; gap:10px;
+    }
+    .questLine{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px; flex-wrap:wrap;
+      color:var(--muted); font-size:13px;
+    }
+    .questLine b{ color:var(--txt); }
+    .bigText{
+      font-size:16px; font-weight:900; letter-spacing:.03em;
+    }
+    .todayMsg{
+      padding:10px 12px;
+      border-radius: 14px;
+      border:1px solid var(--line);
+      background: rgba(0,0,0,.22);
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .todayMsg .left{
+      display:flex; flex-direction:column; gap:3px;
+    }
+    .todayMsg .right{
+      font-weight:900;
+      color: var(--good);
+      font-size:14px;
+    }
+    .hint{
+      color:var(--muted); font-size:12px;
+    }
+
+    /* enemy */
+    .enemyCard{
+      display:flex; flex-direction:column; gap:12px;
+    }
+    .enemyTop{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .enemyTop .name{
+      font-weight:1000; letter-spacing:.04em;
+    }
+    .enemyTop .hp{
+      color:var(--muted); font-size:12px;
+    }
+    .enemyImg{
+      width:100%;
+      border-radius: 16px;
+      border:1px solid var(--line);
+      background: rgba(0,0,0,.20);
+      overflow:hidden;
+      min-height: 150px;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .enemyImg img{
+      width:100%; height:100%;
+      object-fit:contain;
+      display:block;
+      max-height: 260px;
+    }
+    .hpbar{
+      height: 14px;
+      border-radius:999px;
+      background: rgba(255,255,255,.10);
+      border:1px solid rgba(255,255,255,.10);
+      overflow:hidden;
+    }
+    .hpbar > i{
+      display:block; height:100%;
+      width:100%;
+      background: linear-gradient(90deg, rgba(255,77,77,.95), rgba(255,176,32,.95));
+      transition:.25s;
+    }
+
+    .log{
+      margin-top:10px;
+      padding:10px 12px;
+      border-radius: 14px;
+      border:1px solid var(--line);
+      background: rgba(0,0,0,.22);
+      color: rgba(232,238,247,.85);
+      font-size:13px;
+      line-height:1.6;
+      min-height: 44px;
+    }
+
+    /* modal */
+    .modal{
+      position:fixed; inset:0;
+      background: rgba(0,0,0,.65);
+      display:none;
+      align-items:center; justify-content:center;
+      padding: 18px;
+      z-index:50;
+    }
+    .modal.show{ display:flex; }
+    .sheet{
+      width:min(740px, 100%);
+      background: var(--card2);
+      border:1px solid rgba(255,255,255,.14);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .sheet .hd{
+      padding:14px;
+      display:flex; justify-content:space-between; align-items:center; gap:10px;
+      border-bottom:1px solid rgba(255,255,255,.12);
+    }
+    .sheet .hd h3{ margin:0; font-size:14px; letter-spacing:.04em; }
+    .sheet .bd{ padding:14px; display:flex; flex-direction:column; gap:12px; }
+    .row{
+      display:grid; grid-template-columns: 1fr; gap:8px;
+    }
+    @media(min-width:640px){
+      .row{ grid-template-columns: 1fr 1fr; }
+    }
+    label{
+      font-size:12px; color:var(--muted);
+      display:block; margin-bottom:6px;
+    }
+    input, textarea, select{
+      width:100%;
+      border-radius: 12px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color:var(--txt);
+      padding:10px 12px;
+      outline:none;
+      font-size:14px;
+    }
+    textarea{ min-height: 70px; resize:vertical; }
+    .actions{
+      display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;
+      padding:14px;
+      border-top:1px solid rgba(255,255,255,.12);
+    }
+    .badge{
+      display:inline-flex; gap:8px; align-items:center;
+      padding:8px 10px;
+      border:1px solid rgba(255,255,255,.12);
+      border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      font-size:12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bg"></div>
+  <div class="vignette"></div>
+
+  <div class="wrap">
+    <div class="topbar">
+      <div class="title">
+        <h1>RPGクエスト（たくみ）</h1>
+        <div class="sub">保存はこの端末内（localStorage）。スマホは「共有 → ホーム画面に追加」でOK。</div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="btn small" id="btnFold">折りたたむ</button>
+        <button class="btn primary" id="btnEdit">編集</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- LEFT -->
+      <div class="card" id="cardMain">
+        <div class="hd">
+          <h2>契約書：逃げ道を塞ぐため、己を定義せよ。</h2>
+          <span class="badge" id="todayBadge">—</span>
+        </div>
+        <div class="bd">
+          <div class="two" id="contractArea">
+            <div class="pill">
+              <div class="label">アイデンティティ（1行）</div>
+              <div class="value good" id="identityText">(未設定)</div>
+            </div>
+            <div class="pill">
+              <div class="label">絶対に行きたくない未来（1行）</div>
+              <div class="value bad" id="avoidText">(未設定)</div>
+            </div>
+          </div>
+
+          <div class="note" id="contractNote">
+            ※ここは常に表示されます（折りたたみ可）。<br/>
+            ※「編集」で何度でも書き換え可能。保存はこの端末内（localStorage）です。
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--line); margin:14px 0;"/>
+
+          <div class="heroRow">
+            <div class="avatar"><img src="./hero.png" alt="hero"/></div>
+            <div class="stats">
+              <div class="heroName" id="heroName">勇者たくみ</div>
+              <div class="kvs">
+                <span>LV <b id="lv">1</b></span>
+                <span>STR <b id="str">4</b></span>
+                <span>GOLD <b id="gold">0</b></span>
+                <span>連続達成 <b id="streak">0</b>日</span>
+              </div>
+              <div class="bar" title="成長ゲージ（目標達成で上がる）"><i id="xpBar"></i></div>
+              <div class="hint" id="growthHint">目標を達成すると成長が加速する。</div>
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--line); margin:14px 0;"/>
+
+          <div class="questBox">
+            <div class="questLine">
+              <div class="bigText">デイリークエスト</div>
+              <div id="ruleText" class="hint">—</div>
+            </div>
+
+            <div class="todayMsg">
+              <div class="left">
+                <div style="font-weight:900" id="questTitle">今日の最低ラインで、未来を回避できる。</div>
+                <div class="hint" id="questDetail">—</div>
+              </div>
+              <div class="right" id="todayNeed">—</div>
+            </div>
+
+            <div class="questLine">
+              <span>今日の実績：<b id="todayDone">0</b> 分</span>
+              <span>最低：<b id="minNeed">—</b> 分 / 目標：<b id="targetNeed">—</b> 分</span>
+            </div>
+
+            <div class="bar"><i id="dayBar"></i></div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">
+              <button class="btn primary" id="btnMinClear">最低ライン達成（+最低分）</button>
+              <button class="btn" id="btnAdd30">+30分</button>
+              <button class="btn" id="btnAdd60">+60分</button>
+              <button class="btn danger" id="btnUndo">やり直し（今日-30分）</button>
+            </div>
+
+            <div class="log" id="log">言い訳が浮かんだ瞬間、弱い自分を倒せ。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="card">
+        <div class="hd">
+          <h2>討伐対象</h2>
+          <button class="btn small" id="btnReset">初期化</button>
+        </div>
+        <div class="bd">
+          <div class="enemyCard">
+            <div class="enemyTop">
+              <div class="name" id="enemyName">—</div>
+              <div class="hp" id="enemyHpText">HP: —</div>
+            </div>
+            <div class="enemyImg"><img id="enemyImg" src="./m1.png" alt="enemy"></div>
+            <div class="hpbar"><i id="hpBar"></i></div>
+            <div class="hint" id="enemyHint">最低ラインを守るほど、敵は削れる。</div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--line); margin:14px 0;"/>
+
+          <div class="pill">
+            <div class="label">このアプリの使い方（超重要）</div>
+            <div class="value" style="font-size:13px; font-weight:700; color:rgba(232,238,247,.88); line-height:1.6;">
+              ① まず「最低ライン達成」を毎日押す（最低分が自動加算）<br/>
+              ② 追加でできたら +30 / +60 を押す（目標に近づく）<br/>
+              ③ 目標達成で報酬、連続達成でレベルアップが早くなる
+            </div>
+          </div>
+
+          <div class="note">
+            ※モンスターは「m1→m2→m3→黒龍(demon)」の順で出現。<br/>
+            ※画像が表示されない時は、ファイル名が一致してるか確認（小文字/拡張子含む）。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- modal -->
+  <div class="modal" id="modal">
+    <div class="sheet">
+      <div class="hd">
+        <h3>編集：契約書 & ルール</h3>
+        <button class="btn small" id="btnClose">閉じる</button>
+      </div>
+      <div class="bd">
+        <div class="row">
+          <div>
+            <label>勇者名</label>
+            <input id="inHeroName" placeholder="例：勇者たくみ" />
+          </div>
+          <div>
+            <label>クエスト名（表示用）</label>
+            <input id="inQuestName" placeholder="例：動画編集 / 3D / 英語 など" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>アイデンティティ（1行）</label>
+            <input id="inIdentity" placeholder="例：努力で稼げる職人になる" />
+          </div>
+          <div>
+            <label>絶対に行きたくない未来（1行）</label>
+            <input id="inAvoid" placeholder="例：家業を継いで何もできずダラダラ1人で過ごす" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>平日：最低（分）</label>
+            <input id="inWeekMin" type="number" min="0" step="10" />
+          </div>
+          <div>
+            <label>平日：目標（分）</label>
+            <input id="inWeekTarget" type="number" min="0" step="10" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>休日：最低（分）</label>
+            <input id="inHolMin" type="number" min="0" step="10" />
+          </div>
+          <div>
+            <label>休日：目標（分）</label>
+            <input id="inHolTarget" type="number" min="0" step="10" />
+          </div>
+        </div>
+
+        <div class="pill">
+          <div class="label">注意</div>
+          <div class="value" style="font-size:13px; font-weight:700; color:rgba(232,238,247,.86); line-height:1.6;">
+            ・この端末でのみ保存されます（PCとスマホは別）<br/>
+            ・「最低ライン」は “絶対に守る” ルール。目標は “伸びた時の加点”。
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnCancel">キャンセル</button>
+        <button class="btn primary" id="btnSave">保存</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const KEY = "rpgquest_takumi_vA";
+
+  const defaultState = {
+    heroName: "勇者たくみ",
+    questName: "学習",
+    identity: "",
+    avoid: "",
+    weekMin: 60,     // 平日最低：1h
+    weekTarget: 120, // 平日目標：2h
+    holMin: 90,      // 休日最低：1.5h
+    holTarget: 300,  // 休日目標：5h
+    lv: 1,
+    str: 4,
+    gold: 0,
+    streak: 0,
+    xp: 0,           // 0-100
+    lastDoneDate: "",// YYYY-MM-DD
+    todayDoneMin: 0,
+    enemyIndex: 0,
+    enemyHp: 300,
+    enemyHpMax: 300,
+    fold: false,
+    log: "言い訳が浮かんだ瞬間、弱い自分を倒せ。"
+  };
+
+  const enemies = [
+    { name:"小鬼兵（m1）", img:"./m1.png", hp:120, hint:"最低ラインを守るだけで勝てる相手。" },
+    { name:"鎧オーク（m2）", img:"./m2.png", hp:180, hint:"継続が武器。サボり癖に勝て。" },
+    { name:"冥騎士（m3）", img:"./m3.png", hp:240, hint:"目標達成が必要になる。" },
+    { name:"ラスボス：黒龍", img:"./demon.png", hp:300, hint:"最低ラインを守り、目標で叩き切れ。" }
+  ];
+
+  const $ = (id)=>document.getElementById(id);
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(KEY);
+      if(!raw) return structuredClone(defaultState);
+      const s = JSON.parse(raw);
+      return { ...structuredClone(defaultState), ...s };
+    }catch(e){
+      return structuredClone(defaultState);
+    }
+  }
+  function save(s){
+    localStorage.setItem(KEY, JSON.stringify(s));
+  }
+
+  function ymd(d=new Date()){
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,"0");
+    const day = String(d.getDate()).padStart(2,"0");
+    return `${y}-${m}-${day}`;
+  }
+  function isHoliday(d=new Date()){
+    const wd = d.getDay(); // 0 Sun ... 6 Sat
+    return (wd===0 || wd===6);
+  }
+
+  function clamp(n,min,max){ return Math.max(min, Math.min(max, n)); }
+
+  function ensureToday(s){
+    const today = ymd();
+    if(s.lastDoneDate !== today){
+      // streak: if yesterday done >= min -> keep, else reset handled by button logic? We'll keep simple:
+      // If not consecutive day, streak resets when you press first time.
+      s.todayDoneMin = 0;
+      s.lastDoneDate = today;
+    }
+    return s;
+  }
+
+  function getNeeds(s){
+    const hol = isHoliday();
+    const minNeed = hol ? Number(s.holMin) : Number(s.weekMin);
+    const targetNeed = hol ? Number(s.holTarget) : Number(s.weekTarget);
+    return { hol, minNeed, targetNeed };
+  }
+
+  function currentEnemy(s){
+    const idx = clamp(s.enemyIndex, 0, enemies.length-1);
+    const e = enemies[idx];
+    // ensure hp max matches enemy
+    if(s.enemyHpMax !== e.hp){
+      s.enemyHpMax = e.hp;
+      s.enemyHp = clamp(s.enemyHp, 0, s.enemyHpMax);
+      if(s.enemyHp === 0) s.enemyHp = s.enemyHpMax;
+    }
+    return { idx, ...e };
+  }
+
+  function setLog(s, text){
+    s.log = text;
+    $("log").textContent = text;
+  }
+
+  function render(){
+    state = ensureToday(state);
+
+    const today = new Date();
+    const {hol, minNeed, targetNeed} = getNeeds(state);
+
+    $("todayBadge").textContent = `${ymd(today)} / ${hol ? "休日" : "平日"}`;
+
+    $("heroName").textContent = state.heroName || "勇者";
+    $("lv").textContent = state.lv;
+    $("str").textContent = state.str;
+    $("gold").textContent = state.gold;
+    $("streak").textContent = state.streak;
+
+    $("identityText").textContent = state.identity ? state.identity : "(未設定)";
+    $("avoidText").textContent = state.avoid ? state.avoid : "(未設定)";
+
+    $("ruleText").textContent =
+      `平日 最低${Math.round(state.weekMin/60*10)/10}h 目標${Math.round(state.weekTarget/60*10)/10}h / 休日 最低${Math.round(state.holMin/60*10)/10}h 目標${Math.round(state.holTarget/60*10)/10}h`;
+
+    $("questDetail").textContent =
+      `クエスト：${state.questName || "学習"} / 最低ライン ${minNeed}分・目標 ${targetNeed}分`;
+
+    $("todayNeed").textContent = `最低 ${minNeed}分`;
+    $("minNeed").textContent = minNeed;
+    $("targetNeed").textContent = targetNeed;
+    $("todayDone").textContent = state.todayDoneMin;
+
+    // day progress bar: 0..target
+    const dayPct = targetNeed > 0 ? clamp(state.todayDoneMin / targetNeed * 100, 0, 100) : 0;
+    $("dayBar").style.width = dayPct + "%";
+
+    // xp bar
+    $("xpBar").style.width = clamp(state.xp,0,100) + "%";
+
+    // fold
+    const folded = !!state.fold;
+    $("contractArea").style.display = folded ? "none" : "";
+    $("contractNote").style.display = folded ? "none" : "";
+    $("btnFold").textContent = folded ? "開く" : "折りたたむ";
+
+    // enemy
+    const e = currentEnemy(state);
+    $("enemyName").textContent = e.name;
+    $("enemyImg").src = e.img;
+    $("enemyHint").textContent = e.hint;
+
+    // enemy hp render
+    $("enemyHpText").textContent = `HP: ${state.enemyHp} / ${state.enemyHpMax}`;
+    const hpPct = state.enemyHpMax>0 ? clamp(state.enemyHp/state.enemyHpMax*100, 0, 100) : 0;
+    $("hpBar").style.width = hpPct + "%";
+
+    // growth hint
+    if(state.todayDoneMin >= targetNeed && targetNeed>0){
+      $("growthHint").textContent = "目標達成！報酬が大きい。";
+    }else if(state.todayDoneMin >= minNeed){
+      $("growthHint").textContent = "最低ライン達成！未来は守られた。";
+    }else{
+      $("growthHint").textContent = "最低ラインが危ない。まずは守れ。";
+    }
+
+    $("log").textContent = state.log || "言い訳が浮かんだ瞬間、弱い自分を倒せ。";
+
+    save(state);
+  }
+
+  function gainReward(minNeed, targetNeed){
+    // reward design:
+    // - min clear: +10 gold, +1 str, +20 enemy dmg
+    // - target clear (when you cross): +30 gold, +2 str, +25 extra enemy dmg, +xp
+    // - streak bonus each day min clear
+    const before = state.todayDoneMin;
+    const after = state.todayDoneMin;
+
+    // compute statuses
+    const hadMin = before >= minNeed;
+    const hadTarget = (targetNeed>0) && before >= targetNeed;
+    const hasMin = after >= minNeed;
+    const hasTarget = (targetNeed>0) && after >= targetNeed;
+
+    // only apply on crossing thresholds
+    if(!hadMin && hasMin){
+      // streak
+      // check if yesterday was also min-cleared:
+      // we store lastDoneDate is today already; so do streak simply increase by 1 on min clear of the day.
+      state.streak += 1;
+
+      state.gold += 10;
+      state.str += 1;
+      state.xp = clamp(state.xp + 20, 0, 100);
+
+      damageEnemy(20);
+      setLog(state, "最低ライン達成！未来を回避した。");
+    }
+
+    if(!hadTarget && hasTarget){
+      state.gold += 30;
+      state.str += 2;
+      state.xp = clamp(state.xp + 35, 0, 100);
+
+      damageEnemy(25);
+      setLog(state, "目標達成！ここから加速する。");
+    }
+
+    // level up when xp hits 100
+    while(state.xp >= 100){
+      state.xp -= 100;
+      state.lv += 1;
+      state.str += 1;
+      state.gold += 20;
+      setLog(state, "レベルアップ！自分は変われる。");
+    }
+  }
+
+  function damageEnemy(dmg){
+    state.enemyHp = Math.max(0, state.enemyHp - dmg);
+    if(state.enemyHp === 0){
+      // next enemy
+      if(state.enemyIndex < enemies.length-1){
+        state.enemyIndex += 1;
+        const e = enemies[state.enemyIndex];
+        state.enemyHpMax = e.hp;
+        state.enemyHp = e.hp;
+        setLog(state, `討伐成功！次の敵が現れた：${e.name}`);
+      }else{
+        // boss loop stronger
+        state.enemyHpMax += 60;
+        state.enemyHp = state.enemyHpMax;
+        state.lv += 1;
+        state.str += 2;
+        state.gold += 100;
+        setLog(state, "黒龍を撃破！…だが、さらに強化された黒龍が現れた。");
+      }
+    }
+  }
+
+  function addMinutes(add){
+    state = ensureToday(state);
+    const {minNeed, targetNeed} = getNeeds(state);
+
+    const before = state.todayDoneMin;
+    state.todayDoneMin = Math.max(0, state.todayDoneMin + add);
+    const after = state.todayDoneMin;
+
+    // deal enemy damage proportional to minutes too
+    // 30min -> 10 dmg, 60min -> 20 dmg
+    const dmg = Math.round(add / 3); // 30->10, 60->20
+    if(add>0) damageEnemy(dmg);
+
+    // reward crossings
+    gainReward(minNeed, targetNeed);
+
+    if(add>0){
+      if(before===0) setLog(state, "動いた。今日の自分に勝った。");
+      else setLog(state, "積み上げた。逃げ道は塞がれた。");
+    }else{
+      setLog(state, "調整した。正直に記録するのが強さ。");
+    }
+
+    render();
+  }
+
+  // UI events
+  let state = load();
+  state = ensureToday(state);
+
+  $("btnFold").addEventListener("click", ()=>{
+    state.fold = !state.fold;
+    render();
+  });
+
+  $("btnMinClear").addEventListener("click", ()=>{
+    const {minNeed} = getNeeds(state);
+    // add until min reached
+    const need = Math.max(0, minNeed - state.todayDoneMin);
+    if(need===0){
+      setLog(state, "すでに最低ラインは達成している。次は目標だ。");
+      render();
+      return;
+    }
+    addMinutes(need);
+  });
+
+  $("btnAdd30").addEventListener("click", ()=> addMinutes(30));
+  $("btnAdd60").addEventListener("click", ()=> addMinutes(60));
+  $("btnUndo").addEventListener("click", ()=> addMinutes(-30));
+
+  $("btnReset").addEventListener("click", ()=>{
+    if(!confirm("初期化する？（この端末内のデータが消える）")) return;
+    localStorage.removeItem(KEY);
+    state = structuredClone(defaultState);
+    render();
+  });
+
+  // modal open/close
+  const modal = $("modal");
+  function openModal(){
+    // fill
+    $("inHeroName").value = state.heroName || "";
+    $("inQuestName").value = state.questName || "";
+    $("inIdentity").value = state.identity || "";
+    $("inAvoid").value = state.avoid || "";
+    $("inWeekMin").value = state.weekMin;
+    $("inWeekTarget").value = state.weekTarget;
+    $("inHolMin").value = state.holMin;
+    $("inHolTarget").value = state.holTarget;
+
+    modal.classList.add("show");
+  }
+  function closeModal(){ modal.classList.remove("show"); }
+
+  $("btnEdit").addEventListener("click", openModal);
+  $("btnClose").addEventListener("click", closeModal);
+  $("btnCancel").addEventListener("click", closeModal);
+  modal.addEventListener("click", (e)=>{ if(e.target===modal) closeModal(); });
+
+  $("btnSave").addEventListener("click", ()=>{
+    state.heroName = $("inHeroName").value.trim() || "勇者たくみ";
+    state.questName = $("inQuestName").value.trim() || "学習";
+    state.identity = $("inIdentity").value.trim();
+    state.avoid = $("inAvoid").value.trim();
+
+    state.weekMin = Math.max(0, Number($("inWeekMin").value || 0));
+    state.weekTarget = Math.max(0, Number($("inWeekTarget").value || 0));
+    state.holMin = Math.max(0, Number($("inHolMin").value || 0));
+    state.holTarget = Math.max(0, Number($("inHolTarget").value || 0));
+
+    // safety: targets should be >= mins
+    if(state.weekTarget < state.weekMin) state.weekTarget = state.weekMin;
+    if(state.holTarget < state.holMin) state.holTarget = state.holMin;
+
+    setLog(state, "契約更新。逃げ道は消えた。");
+    closeModal();
+    render();
+  });
+
+  // first boot message / set defaults from Kato line if empty
+  // (平日:最低1h 目標2h / 休日:最低1.5h 目標5h)
+  if(!localStorage.getItem(KEY)){
+    state.weekMin = 60;
+    state.weekTarget = 120;
+    state.holMin = 90;
+    state.holTarget = 300;
+    state.heroName = "勇者たくみ";
+    state.questName = "動画編集 / 3D";
+    state.identity = "努力で稼げる職人になる";
+    state.avoid = "家業をなんとなく継いで何もせずダラダラ1人で過ごす";
+    save(state);
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
